@@ -51,7 +51,7 @@ An advanced userscript that automatically triggers Picture-in-Picture (PiP) mode
 ### v1.7.0
 
 - New opt-in hotkey: turn on "PiP hotkey (Alt+P)" in the script menu, then press Alt+P to open or close PiP for the page's video. It is off by default. It works with the master switch off, is ignored while you type in a text field, and only the top page listens (an embedded player or a chat frame does not). Closing PiP with the hotkey keeps the next tab switch from reopening it until you return to the page. A PiP window the browser opened is left alone.
-- A PiP window you closed (with the hotkey, or by hand while the page is hidden) now also stays closed when Chrome's native auto PiP fires again, until you return to the page. The PiP button in the browser's media controls still opens it.
+- A PiP window you closed (with the hotkey, or by hand while the page is hidden) now also stays closed when Chrome's native auto PiP fires again, until you return to the page. This needs Chrome 142 or later, which tells the script why PiP was requested; older versions keep the previous behavior. The PiP button in the browser's media controls still opens it.
 - New "Show PiP diagnostics" menu command. It shows the script version, browser family, PiP and Media Session support, your settings, whether a video was found, and the result of the last PiP attempt (for example `auto rejected (NotAllowedError)`). Copy the text into a bug report. It contains no page address or title.
 
 ### v1.6.1

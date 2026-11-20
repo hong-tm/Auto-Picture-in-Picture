@@ -219,6 +219,43 @@ module.exports = { register(t) {
 		assert.match(diagnostics(w), /last attempt: manual rejected \(NotAllowedError\), hidden=false/);
 	});
 
+	t.test("a browser action queued behind a failed hotkey request runs after it", async () => {
+		const w = await ready();
+		const video = w.videos[0];
+		const original = video.requestPictureInPicture;
+		let fail;
+		video.requestPictureInPicture = function () {
+			video.requestPictureInPicture = original;
+			return new Promise((resolve, reject) => {
+				fail = () => reject(Object.assign(new Error("no gesture"), { name: "NotAllowedError" }));
+			});
+		};
+		w.pressKey();
+		w.setHidden(true);
+		const handler = w.calls.setActionHandler
+			.filter((c) => c.action === "enterpictureinpicture").pop().handler;
+		await handler({ enterPictureInPictureReason: "contentoccluded" });
+		assert.equal(w.document.pictureInPictureElement, null, "queued behind the hotkey request");
+		fail();
+		await w.tick(1);
+		assert.equal(w.document.pictureInPictureElement, video);
+		assert.match(diagnostics(w), /last attempt: browser opened, hidden=true/);
+	});
+
+	t.test("a browser without the PiP API records unsupported", async () => {
+		const manual = await ready();
+		manual.document.pictureInPictureEnabled = false;
+		manual.pressKey();
+		await manual.tick(1);
+		assert.match(diagnostics(manual), /last attempt: manual unsupported, hidden=false/);
+
+		const auto = await ready();
+		auto.document.pictureInPictureEnabled = false;
+		auto.setHidden(true);
+		await auto.tick(600);
+		assert.match(diagnostics(auto), /last attempt: auto unsupported, hidden=true/);
+	});
+
 	t.test("diagnostics list the environment in a fixed order", async () => {
 		const w = await ready();
 		const text = diagnostics(w);

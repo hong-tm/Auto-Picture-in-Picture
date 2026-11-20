@@ -33,10 +33,14 @@ harness 的 `subframe: true` 选项模拟「已匹配页面里的同源子框架
 4. **iframe 菜单唯一性**：YouTube 直播聊天子框架里脚本菜单只出现一组命令；跨源嵌入播放器保留自身菜单。
 5. **隐藏期换片**：B 站同一隐藏周期内连续换片两次 → PiP 跟随最新视频。
 6. **回归不变项**：最小化触发（近期点击过页面）与「Close PiP on return: OFF」的持续 PiP 行为不变。
+7. **快捷键**（菜单打开「PiP hotkey (Alt+P)」）：四个站点各按 Alt+P 开/关；在搜索框、评论框里按不触发；关闭后切走标签页不再自动弹出（含已开原生 Auto PiP 的 Chrome 142+），返回后恢复；总开关 OFF 时仍可用。
+8. **快捷键 × 浏览器让行**：原生 Auto PiP 开窗后返回，在约 1 秒让行期内按 Alt+P → 不卡死、无黑屏占位；浏览器关窗后再按 Alt+P 开的新窗不被旧定时器关掉。
+9. **快捷键共存**：装有其他 Alt+P 处理者（如 Google 的 PiP 扩展）时一次按键只开/关一次，不来回闪。
+10. **诊断**：菜单「Show PiP diagnostics」弹出单行文本可全选复制；最近一次尝试与刚发生的情况一致（例如最小化无手势 → `auto rejected (NotAllowedError)`）；不含网址与标题。
 
 ## live-check 覆盖
 
-- 夹具：隐藏+激活进 PiP；主世界 pushState 换元素重进；返回退脚本 PiP；blur/focus 不关用户 PiP；总开关关（localStorage 回退）+ 浏览器所有 PiP 返回不被竞争关闭；live.bilibili.com 路由夹具。
+- 夹具：隐藏+激活进 PiP；主世界 pushState 换元素重进；返回退脚本 PiP；blur/focus 不关用户 PiP；总开关关（localStorage 回退）+ 浏览器所有 PiP 返回不被竞争关闭；可信 Alt+P（CDP 按键）在总开关关时开关 PiP、快捷键关闭挡住下一次隐藏；live.bilibili.com 路由夹具。
 - 真页：YouTube 看片/Shorts、B 站视频、YouTube Music、B 站直播（2026-11-06 全部真页进出 PiP 通过）。
 
 ## 发布流程
