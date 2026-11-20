@@ -23,4 +23,5 @@ Chrome / Edge / Brave（Chromium 系）为主力；Firefox 130+ 实验性（READ
 - Brave/Edge 的 `video.focus()` + `video.play()` 分支（fenced-guards 钉为字节不变）。
 - 旧版 `webkitSetPresentationMode` 分支只能进不能退（`disablePiP` 看 `document.pictureInPictureElement`，该路径不设置它，也不发标准 enter/leave 事件）。Safari 13.1+ 走标准 API，不受影响。
 - `#debounce` 以 `fn.toString()` 为键：`#scheduleBiliRescan` 依赖「同源码的新闭包共用一个定时器」来合并 `currententrychange` + `popstate`。新增调用点的函数体不能与现有的逐字相同。
+- 快捷键关不掉残留浏览器所有的窗口（已知未修，有意）：浏览器所有的 PiP 视频被站点移除且无 leave 事件时 `#browserPiP` 残留；之后 Alt+P 开的窗可能复用浏览器那个窗（Chromium 复用模型见 native-pip-exit 测试），所以快捷键关闭在 `#browserPiP` 时一律不动。代价是这次按键无效，用户点窗口关闭按钮即自愈（leave 清标记）；反过来清标记会在复用时让脚本与浏览器抢关、可能挂死（根因 4）。
 - 明确不做：通用站点探测、Document PiP（快捷键已在 v1.7.0 以默认关闭的 Alt+P 加入）。

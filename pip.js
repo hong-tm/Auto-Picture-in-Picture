@@ -578,8 +578,10 @@
 				await document.exitPictureInPicture().catch(() => {});
 				return;
 			}
+			// A request in flight records its own outcome, or none if it is
+			// suppressed; this press starts nothing, so it records nothing.
+			if (this.#entryPending) return;
 			const attempt = this.#beginAttempt("manual");
-			if (this.#entryPending) return this.#record(attempt, "pending");
 			const video = this.#lastVideoElement?.isConnected && !this.#shorts()
 				? this.#lastVideoElement : this.#queryVideo();
 			if (!video) return this.#record(attempt, "no-video");
@@ -590,9 +592,6 @@
 				// Transient activation lasts seconds, so the key press still
 				// counts here; no retry chain may run before this request.
 				await video.requestPictureInPicture();
-				// A browser flag left by a removed video with no leave event
-				// must not block the next press from closing this window.
-				this.#browserPiP = false;
 				this.#record(attempt, "opened");
 			} catch (error) {
 				attempt.error = error.name;

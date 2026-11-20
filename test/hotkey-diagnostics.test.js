@@ -193,45 +193,20 @@ module.exports = { register(t) {
 		assert.equal(w.document.pictureInPictureElement, w.videos[0], "the stale yield timer must not close it");
 	});
 
-	t.test("a stale browser flag does not block closing a hotkey window", async () => {
-		// Close-on-return off: nothing exits the stale window on return. A
-		// removed PiP video stays pictureInPictureElement with no leave event.
-		const w = await ready({ keepPipOnDetach: true, settings: { closeOnReturn: false } });
-		const handler = w.calls.setActionHandler
-			.filter((c) => c.action === "enterpictureinpicture").pop().handler;
+	t.test("a press during a pending request is skipped and leaves the last record", async () => {
+		const w = await ready({ videos: [] });
+		w.pressKey();
+		await w.tick(1);
+		assert.match(diagnostics(w), /last attempt: manual no-video/);
+		// An automatic entry that is still looking for the video when the
+		// page returns ends as a suppression and records nothing.
 		w.setHidden(true);
-		await handler({ enterPictureInPictureReason: "contentoccluded" });
-		// The site removes the video; Chromium sends no leave event.
-		const fresh = w.createVideo({ selectors: [".html5-main-video"], playing: true });
-		w.detach(w.videos[0]);
-		w.attach(fresh);
+		await w.tick(400);
 		w.setHidden(false);
-		await w.tick(1500);
 		w.pressKey();
-		await w.tick(1);
-		assert.equal(w.document.pictureInPictureElement, fresh);
-		w.pressKey();
-		await w.tick(1);
+		await w.tick(3000);
+		assert.match(diagnostics(w), /last attempt: manual no-video/);
 		assert.equal(w.document.pictureInPictureElement, null);
-	});
-
-	t.test("a press during a pending request is recorded and skipped", async () => {
-		const w = await ready();
-		let finish;
-		const video = w.videos[0];
-		const original = video.requestPictureInPicture;
-		video.requestPictureInPicture = function () {
-			return new Promise((resolve) => {
-				finish = () => resolve(original.call(this));
-			});
-		};
-		w.pressKey();
-		w.pressKey();
-		await w.tick(1);
-		assert.match(diagnostics(w), /last attempt: manual pending/);
-		finish();
-		await w.tick(1);
-		assert.equal(w.document.pictureInPictureElement, video);
 	});
 
 	t.test("a refused request shows its error in diagnostics", async () => {
