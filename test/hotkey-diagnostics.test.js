@@ -120,7 +120,7 @@ module.exports = { register(t) {
 	});
 
 	t.test("a hotkey window stays open on return when close-on-return is off", async () => {
-		const w = await ready({ settings: { closeOnReturn: false } });
+		const w = await ready({ keepPipOnDetach: true, settings: { closeOnReturn: false } });
 		w.pressKey();
 		await w.tick(1);
 		w.setHidden(true);
@@ -157,6 +157,62 @@ module.exports = { register(t) {
 		w.setHidden(true);
 		await w.tick(600);
 		assert.equal(requests(w), 2, "a return clears the dismissal");
+	});
+
+	t.test("native auto PiP does not reopen a window closed with the hotkey", async () => {
+		const w = await ready();
+		const handler = () => w.calls.setActionHandler
+			.filter((c) => c.action === "enterpictureinpicture").pop().handler;
+		w.pressKey();
+		await w.tick(1);
+		w.pressKey();
+		await w.tick(1);
+		w.setHidden(true);
+		await handler()({ enterPictureInPictureReason: "contentoccluded" });
+		assert.equal(w.document.pictureInPictureElement, null);
+		await handler()({ enterPictureInPictureReason: "useraction" });
+		assert.equal(w.document.pictureInPictureElement, w.videos[0], "the browser PiP button still works");
+	});
+
+	t.test("Alt+P during the browser's 1 s yield waits; a new hotkey window survives the old timer", async () => {
+		const w = await ready();
+		const handler = w.calls.setActionHandler
+			.filter((c) => c.action === "enterpictureinpicture").pop().handler;
+		w.setHidden(true);
+		await handler({ enterPictureInPictureReason: "contentoccluded" });
+		w.setHidden(false);
+		await w.tick(1);
+		w.pressKey();
+		await w.tick(1);
+		assert.equal(w.calls.exit, 0, "never race the browser's own close");
+		w.userLeavePip();
+		w.pressKey();
+		await w.tick(1);
+		assert.equal(w.document.pictureInPictureElement, w.videos[0]);
+		await w.tick(1500);
+		assert.equal(w.document.pictureInPictureElement, w.videos[0], "the stale yield timer must not close it");
+	});
+
+	t.test("a stale browser flag does not block closing a hotkey window", async () => {
+		// Close-on-return off: nothing exits the stale window on return. A
+		// removed PiP video stays pictureInPictureElement with no leave event.
+		const w = await ready({ keepPipOnDetach: true, settings: { closeOnReturn: false } });
+		const handler = w.calls.setActionHandler
+			.filter((c) => c.action === "enterpictureinpicture").pop().handler;
+		w.setHidden(true);
+		await handler({ enterPictureInPictureReason: "contentoccluded" });
+		// The site removes the video; Chromium sends no leave event.
+		const fresh = w.createVideo({ selectors: [".html5-main-video"], playing: true });
+		w.detach(w.videos[0]);
+		w.attach(fresh);
+		w.setHidden(false);
+		await w.tick(1500);
+		w.pressKey();
+		await w.tick(1);
+		assert.equal(w.document.pictureInPictureElement, fresh);
+		w.pressKey();
+		await w.tick(1);
+		assert.equal(w.document.pictureInPictureElement, null);
 	});
 
 	t.test("a press during a pending request is recorded and skipped", async () => {

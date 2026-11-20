@@ -590,6 +590,9 @@
 				// Transient activation lasts seconds, so the key press still
 				// counts here; no retry chain may run before this request.
 				await video.requestPictureInPicture();
+				// A browser flag left by a removed video with no leave event
+				// must not block the next press from closing this window.
+				this.#browserPiP = false;
 				this.#record(attempt, "opened");
 			} catch (error) {
 				attempt.error = error.name;
@@ -746,6 +749,10 @@
 									this.setupMediaSession();
 									return;
 								}
+								// PiP the user closed stays closed for automatic entries
+								// too. Older Chromium sends no reason; keep it allowed.
+								const reason = details?.enterPictureInPictureReason;
+								if (this.#userDismissed && reason && reason !== "useraction") return;
 								await this.enablePiP(true, true);
 							}
 							: null
