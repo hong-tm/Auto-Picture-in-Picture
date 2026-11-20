@@ -23,4 +23,4 @@ Chrome / Edge / Brave（Chromium 系）为主力；Firefox 130+ 实验性（READ
 - Brave/Edge 的 `video.focus()` + `video.play()` 分支（fenced-guards 钉为字节不变）。
 - 旧版 `webkitSetPresentationMode` 分支只能进不能退（`disablePiP` 看 `document.pictureInPictureElement`，该路径不设置它，也不发标准 enter/leave 事件）。Safari 13.1+ 走标准 API，不受影响。
 - `#debounce` 以 `fn.toString()` 为键：`#scheduleBiliRescan` 依赖「同源码的新闭包共用一个定时器」来合并 `currententrychange` + `popstate`。新增调用点的函数体不能与现有的逐字相同。
-- 明确不做：通用站点探测、快捷键、Document PiP。
+- 明确不做：通用站点探测、Document PiP（快捷键已在 v1.7.0 以默认关闭的 Alt+P 加入）。

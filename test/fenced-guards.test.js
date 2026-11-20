@@ -13,7 +13,7 @@ const path = require("node:path");
 const PIP_SOURCE = fs.readFileSync(path.join(__dirname, "..", "pip.js"), "utf8");
 const PIP_LINES = PIP_SOURCE.split("\n");
 
-const VERSION_LINE = /^\s*\/\/\s*@version\s+1\.(4|5|6)(\.\d+)?\s*$/;
+const VERSION_LINE = /^\s*\/\/\s*@version\s+1\.(4|5|6|7)(\.\d+)?\s*$/;
 
 const HEADER = [
 	"// ==UserScript==",
@@ -76,7 +76,7 @@ module.exports = {
 			assert.ok(PIP_LINES.length >= HEADER.length, "pip.js must cover the header");
 			for (let i = 0; i < HEADER.length; i++) {
 				if (i === 3) {
-					assert.match(PIP_LINES[i], VERSION_LINE, "@version must be 1.4.x or 1.5.x");
+					assert.match(PIP_LINES[i], VERSION_LINE, "@version must be 1.4.x through 1.7.x");
 				} else {
 					assert.equal(PIP_LINES[i], HEADER[i], `header line ${i + 1} must be unchanged`);
 				}

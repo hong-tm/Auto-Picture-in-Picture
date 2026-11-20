@@ -48,6 +48,11 @@ An advanced userscript that automatically triggers Picture-in-Picture (PiP) mode
 
 ## Changelog
 
+### v1.7.0
+
+- New opt-in hotkey: turn on "PiP hotkey (Alt+P)" in the script menu, then press Alt+P to open or close PiP for the page's video. It is off by default. It works with the master switch off, is ignored while you type in a text field, and only the top page listens (an embedded player or a chat frame does not). Closing PiP with the hotkey keeps the next tab switch from reopening it until you return to the page. A PiP window the browser opened is left alone.
+- New "Show PiP diagnostics" menu command. It shows the script version, browser family, PiP and Media Session support, your settings, whether a video was found, and the result of the last PiP attempt (for example `auto rejected (NotAllowedError)`). Copy the text into a bug report. It contains no page address or title.
+
 ### v1.6.1
 
 - A PiP request from the browser (native auto PiP, or the PiP button in the browser's media controls) is no longer dropped when it arrives while another request is still in flight: it runs right after that request settles, whether it ends in a guard exit, a rejection, or success. This includes a request queued behind a browser request that fails, and mostly affected Edge and Brave, and pages where the video was still being located. A window the script opened in the same hidden cycle as a browser action is still treated as browser-involved on return: the script waits out the browser's own close instead of racing it, and only closes the window itself if the browser leaves it open (a race could hang PiP with no way back to the page).
@@ -114,7 +119,7 @@ An advanced userscript that automatically triggers Picture-in-Picture (PiP) mode
 | Feature                | Description                                                         |
 | ---------------------- | ------------------------------------------------------------------- |
 | **Smart Activation**   | Automatically enters PiP mode during active video playback          |
-| **Menu Switches**      | Master switch and close-on-return switch in the userscript menu     |
+| **Menu Switches**      | Master switch, close-on-return, opt-in Alt+P hotkey, diagnostics    |
 | **Tab Management**     | Intelligently handles tab switching with user interaction detection |
 | **Pause Handling**     | Prevents PiP activation during video pauses                         |
 | **Cross-Browser**      | Consistent experience across Chrome, Edge, and Brave                |
@@ -178,7 +183,7 @@ An advanced userscript that automatically triggers Picture-in-Picture (PiP) mode
 > **Minimize only works once after a click?** A minimized window hides the page with no user gesture on it. A userscript cannot create a gesture, so the script's own request only succeeds within about 5 seconds after your last click or key press in the page. Clicking the minimize button, the taskbar, or an OS shortcut does not count. There are two repeatable ways around this:
 >
 > 1. **Let Chrome trigger it (no click needed).** Set the site permission "Automatically enter Picture-in-Picture mode" to Allow, then enable `#auto-picture-in-picture-on-window-occluded` in `chrome://flags` and restart. When another window fully covers Chrome, it calls the media-session action the script registers and opens PiP without a gesture. Minimize is not covered: Chromium maps a minimized window to a hidden state that its auto PiP helper deliberately leaves alone, so minimize still needs a click within the 5-second window, or path 2. The occlusion flag is experimental, off by default, and available on Windows, macOS, Linux and ChromeOS. The native path needs media that is playing and was audible within the last two seconds in the top frame. Muted videos and iframe players keep the script's click-based path.
-> 2. **Keep the PiP window open.** Turn "Close PiP on return" OFF in the script menu. The window opened by your first click then stays open when you come back, so later minimizes need no new request. You close it yourself when you are done.
+> 2. **Keep the PiP window open.** Turn "Close PiP on return" OFF in the script menu. The window opened by your first click then stays open when you come back, so later minimizes need no new request. You close it yourself when you are done. To open it without the mouse, turn on "PiP hotkey (Alt+P)" and press Alt+P before you minimize: a key press counts as a gesture.
 
 ### Firefox Setup
 

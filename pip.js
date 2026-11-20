@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Auto Picture-in-Picture
 // @namespace    http://tampermonkey.net/
-// @version      1.6.1
+// @version      1.7.0
 // @description  Automatically enables picture-in-picture mode for YouTube and Bilibili with improved Edge and Brave support
 // @author       hong-tm
 // @license      MIT
@@ -66,7 +66,7 @@
 
 		// Read storage on every access: another tab may have changed it.
 		static #load() {
-			const values = { enabled: true, closeOnReturn: true };
+			const values = { enabled: true, closeOnReturn: true, hotkey: false };
 			try {
 				const raw =
 					typeof GM_getValue === "function"
@@ -93,6 +93,10 @@
 			return this.#load().closeOnReturn;
 		}
 
+		static get hotkey() {
+			return this.#load().hotkey;
+		}
+
 		static toggle(name) {
 			const values = this.#load();
 			values[name] = !values[name];
@@ -104,6 +108,7 @@
 		static #ids = [];
 		static #registeredOnce = false;
 		static #onToggle = null;
+		static #onDiagnostics = null;
 		static #state = "";
 
 		// A frame inside a page this script already runs in (YouTube live
@@ -117,15 +122,16 @@
 			}
 		}
 
-		static setup(onToggle = this.#onToggle) {
+		static setup(onToggle = this.#onToggle, onDiagnostics = this.#onDiagnostics) {
 			this.#onToggle = onToggle;
+			this.#onDiagnostics = onDiagnostics;
 			if (typeof GM_registerMenuCommand !== "function") return;
 			if (this.#inMatchedPage()) return;
 			const canUpdate = typeof GM_unregisterMenuCommand === "function";
 			if (this.#registeredOnce && !canUpdate) return;
 			// Called again on every return to the page: another tab may have
 			// toggled a setting. Re-register only when a label would change.
-			const state = `${Settings.enabled}|${Settings.closeOnReturn}`;
+			const state = `${Settings.enabled}|${Settings.closeOnReturn}|${Settings.hotkey}`;
 			if (this.#registeredOnce && state === this.#state) return;
 			this.#state = state;
 			if (canUpdate) {
@@ -152,6 +158,16 @@
 						Settings.toggle("closeOnReturn");
 						this.setup();
 					}
+				),
+				GM_registerMenuCommand(
+					`PiP hotkey (Alt+P): ${Settings.hotkey ? "ON" : "OFF"}`,
+					() => {
+						Settings.toggle("hotkey");
+						this.setup();
+					}
+				),
+				GM_registerMenuCommand("Show PiP diagnostics", () =>
+					this.#onDiagnostics?.()
 				),
 			];
 			this.#registeredOnce = true;
@@ -206,6 +222,7 @@
 		#browserPiP = false;
 		#lastVideoElement = null;
 		#pipEventVideo = null;
+		#lastAttempt = null;
 		#videoObserver = null;
 		#observerActive = false;
 		#videoDiscovery = null;
@@ -379,29 +396,38 @@
 			return location.hostname.includes("youtube.com") && location.pathname.startsWith("/shorts/");
 		}
 
-		async #findVideoElement(retryCount, maxRetries) {
+		#siteSelectors() {
 			const domain = Object.keys(VideoController.VIDEO_SELECTORS).find((d) =>
 				window.location.hostname.includes(d)
 			);
-			if (!domain) {
-				return null;
-			}
-
-			let video = null;
-			const selectors = this.#shorts()
+			if (!domain) return null;
+			return this.#shorts()
 				? ["#shorts-player video"]
 				: VideoController.VIDEO_SELECTORS[domain];
-			for (const selector of selectors) {
-				video = document.querySelector(selector);
+		}
+
+		// One synchronous selector pass. Locks the first match.
+		#queryVideo() {
+			for (const selector of this.#siteSelectors() || []) {
+				const video = document.querySelector(selector);
 				if (video) {
 					this.#lastVideoElement = video;
 					// While hidden the observer must stay connected: the site may
 					// swap the video again in the same hidden period.
 					this.#setVideoObserverActive(document.hidden);
 					this.#syncPipListeners();
-					break;
+					return video;
 				}
 			}
+			return null;
+		}
+
+		async #findVideoElement(retryCount, maxRetries) {
+			if (!this.#siteSelectors()) {
+				return null;
+			}
+
+			const video = this.#queryVideo();
 
 			if (!video && retryCount < maxRetries) {
 				Logger.log(
@@ -436,7 +462,8 @@
 			);
 		}
 
-		async requestPictureInPicture(video) {
+		// attempt, when given, receives the name of the error that refused entry.
+		async requestPictureInPicture(video, attempt = null) {
 			if (!video) return false;
 			if (!document.pictureInPictureEnabled && !video.webkitSetPresentationMode) return false;
 
@@ -461,6 +488,7 @@
 						// NotAllowedError here; Chrome's native auto PiP path
 						// covers that case. Retrying cannot create a gesture.
 						Logger.log("PiP request rejected:", e.name);
+						if (attempt) attempt.error = e.name;
 						return false;
 					}
 				} else if (video.webkitSetPresentationMode) {
@@ -471,6 +499,7 @@
 				throw new Error("PiP not supported");
 			} catch (error) {
 				Logger.error("PiP request failed:", error.message);
+				if (attempt) attempt.error = error.name;
 				return false;
 			}
 		}
@@ -499,6 +528,7 @@
 			// The master switch stops automatic entries. Media-control actions
 			// are user initiated and stay allowed.
 			if (!Settings.enabled && !browserAction) return;
+			const attempt = this.#beginAttempt(browserAction ? "browser" : "auto");
 			this.#entryPending = true;
 			// Preserve browser ownership: the in-flight entry may reuse the
 			// browser's still-open window instead of opening a fresh one.
@@ -507,24 +537,113 @@
 			try {
 				const video = this.#lastVideoElement?.isConnected && !this.#shorts()
 					? this.#lastVideoElement : await this.getVideoElement();
-				if ((!browserAction && !document.hidden) || !video ||
-					(!forceEnable && !this.isVideoPlaying(video))) return;
-				const success = await this.requestPictureInPicture(video);
+				// The page came back while the video was looked up.
+				if (!browserAction && !document.hidden) return;
+				if (!video) return this.#record(attempt, "no-video");
+				if (!forceEnable && !this.isVideoPlaying(video)) {
+					return this.#record(attempt, "not-playing");
+				}
+				const success = await this.requestPictureInPicture(video, attempt);
+				this.#record(attempt, success ? "opened" : attempt.error ? "rejected" : "unsupported");
 				if (success && !document.hidden && id !== this.#resume) this.disablePiP();
 			} catch (error) {
 				Logger.error("Enable PiP error:", error);
 			} finally {
-				this.#entryPending = false;
-				if (!document.pictureInPictureElement) this.#browserPiP = false;
-				// Run a queued browser action even when this request ended in
-				// a guard return: that is the common hidden-page exit. Also
-				// re-run behind a failed browser request, or a queued user
-				// click would be lost; an open PiP stops the re-run at once.
-				if (this.#browserQueued) {
-					this.#browserQueued = false;
-					if (document.hidden) await this.enablePiP(true, true);
-				}
+				await this.#settleEntry();
 			}
+		}
+
+		async #settleEntry() {
+			this.#entryPending = false;
+			if (!document.pictureInPictureElement) this.#browserPiP = false;
+			// Run a queued browser action even when this request ended in
+			// a guard return: that is the common hidden-page exit. Also
+			// re-run behind a failed browser request, or a queued user
+			// click would be lost; an open PiP stops the re-run at once.
+			if (this.#browserQueued) {
+				this.#browserQueued = false;
+				if (document.hidden) await this.enablePiP(true, true);
+			}
+		}
+
+		// The hotkey is an explicit user action: like the browser's PiP button
+		// it ignores the master switch and an earlier dismissal.
+		async togglePiP() {
+			if (document.pictureInPictureElement?.isConnected) {
+				// The browser may be closing its own window; never race it.
+				if (this.#browserPiP) return;
+				// Closed on purpose: the next hide must not reopen it. A return to
+				// the page clears this.
+				this.#userDismissed = true;
+				await document.exitPictureInPicture().catch(() => {});
+				return;
+			}
+			const attempt = this.#beginAttempt("manual");
+			if (this.#entryPending) return this.#record(attempt, "pending");
+			const video = this.#lastVideoElement?.isConnected && !this.#shorts()
+				? this.#lastVideoElement : this.#queryVideo();
+			if (!video) return this.#record(attempt, "no-video");
+			if (!document.pictureInPictureEnabled) return this.#record(attempt, "unsupported");
+			this.#entryPending = true;
+			this.#userDismissed = false;
+			try {
+				// Transient activation lasts seconds, so the key press still
+				// counts here; no retry chain may run before this request.
+				await video.requestPictureInPicture();
+				this.#record(attempt, "opened");
+			} catch (error) {
+				attempt.error = error.name;
+				this.#record(attempt, "rejected");
+			} finally {
+				await this.#settleEntry();
+			}
+		}
+
+		// Snapshot before any await: activation and visibility change later.
+		#beginAttempt(source) {
+			return {
+				source,
+				hidden: document.hidden,
+				activation: !!navigator.userActivation?.isActive,
+				at: Date.now(),
+				error: null,
+			};
+		}
+
+		#record(attempt, outcome) {
+			this.#lastAttempt = { ...attempt, outcome };
+		}
+
+		diagnostics() {
+			const a = this.#lastAttempt;
+			const browser = BrowserDetector.isEdge ? "Edge"
+				: BrowserDetector.isBrave ? "Brave"
+				: BrowserDetector.isChromiumBased ? "Chromium" : "other";
+			let version = "unknown";
+			try {
+				version = GM_info.script.version;
+			} catch (e) {}
+			return [
+				`Auto PiP ${version}`,
+				`browser: ${browser}`,
+				`PiP API: ${document.pictureInPictureEnabled ? "yes" : "no"}`,
+				`Media Session: ${"mediaSession" in navigator ? "yes" : "no"}`,
+				`settings: auto=${Settings.enabled} closeOnReturn=${Settings.closeOnReturn} hotkey=${Settings.hotkey}`,
+				`top frame: ${window.top === window.self ? "yes" : "no"}`,
+				`video found: ${this.#lastVideoElement?.isConnected ? "yes" : "no"}`,
+				`last attempt: ${a
+					? `${a.source} ${a.outcome}${a.error ? ` (${a.error})` : ""}, hidden=${a.hidden}, activation=${a.activation}, ${Math.round((Date.now() - a.at) / 1000)}s ago`
+					: "none"}`,
+			];
+		}
+
+		showDiagnostics() {
+			const lines = this.diagnostics();
+			console.info("[PiP Diagnostics]\n" + lines.join("\n"));
+			// A prompt's text field is one line; the user can select and copy it.
+			try {
+				prompt("Auto PiP diagnostics (copy this text):", lines.join(" | "));
+			} catch (e) {}
 		}
 
 		async disablePiP() {
@@ -561,8 +680,9 @@
 		#onLeavePiP = () => {
 			this.#browserPiP = false;
 			// A connected video leaving PiP on a hidden page means the user closed it.
-			// The site removing the video does not count.
-			this.#userDismissed = document.hidden && !!this.#pipEventVideo?.isConnected;
+			// The site removing the video does not count. On a visible page the
+			// flag is already clear unless the hotkey just closed PiP on purpose.
+			if (document.hidden) this.#userDismissed = !!this.#pipEventVideo?.isConnected;
 			this.#syncPipListeners();
 			this.#setVideoObserverActive(true);
 			Logger.log("Left PiP mode");
@@ -571,6 +691,16 @@
 		// A video found while still loading or stalled has no other trigger later.
 		#onVideoPlaying = () => {
 			if (document.hidden) this.enablePiP(true);
+		};
+
+		#onKeyDown = (event) => {
+			if (!Settings.hotkey || !event.isTrusted || event.code !== "KeyP" ||
+				!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+				event.repeat) return;
+			const target = event.composedPath?.()[0] ?? event.target;
+			if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName)) return;
+			event.preventDefault();
+			this.togglePiP();
 		};
 
 		#onVisibilityChange = () => {
@@ -635,10 +765,15 @@
 				options = { passive: true }
 			) => {
 				target.addEventListener(event, handler, options);
-				this.#eventListeners.add({ target, event, handler });
+				this.#eventListeners.add({ target, event, handler, options });
 			};
 
 			addListener(document, "visibilitychange", this.#onVisibilityChange);
+			// Frames would handle one key press twice (YouTube live chat) or
+			// act inside another site's page (embedded players).
+			if (window.top === window.self) {
+				addListener(window, "keydown", this.#onKeyDown, { capture: true });
+			}
 
 			if (window.location.hostname.includes("bilibili.com")) {
 				this.#installBilibiliNavigationWatch(addListener);
@@ -664,8 +799,8 @@
 		cleanup() {
 			clearTimeout(this.#hiddenTimer);
 			this.#hiddenTimer = null;
-			this.#eventListeners.forEach(({ target, event, handler }) => {
-				target.removeEventListener(event, handler);
+			this.#eventListeners.forEach(({ target, event, handler, options }) => {
+				target.removeEventListener(event, handler, options);
 			});
 			this.#eventListeners.clear();
 
@@ -696,7 +831,10 @@
 			Logger.log("Initializing PiP controller...");
 			this.#addEventListeners();
 			this.setupMediaSession();
-			Menu.setup(() => this.setupMediaSession());
+			Menu.setup(
+				() => this.setupMediaSession(),
+				() => this.showDiagnostics()
+			);
 
 			// Force immediate visibility check and PiP attempt
 			setTimeout(() => {

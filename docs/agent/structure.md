@@ -20,5 +20,5 @@
 
 ## 约束
 
-- 无构建、无 bundler、无 package.json、无 CI；改动直接进 `pip.js`，`test/` 纯 Node 零依赖。
+- 无构建、无 bundler、无 package.json；CI（`.github/workflows/ci.yml`）只在 PR 和推 main 时跑离线套件 `node test/run.js`；改动直接进 `pip.js`，`test/` 纯 Node 零依赖。
 - 发布产物只有 `pip.js`，经 GreasyFork 分发（脚本 id 516762）；头部元数据是发布契约（见 AGENTS.md 硬约束与根因 7 的文档规则）。
