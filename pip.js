@@ -632,7 +632,9 @@
 				`Media Session: ${"mediaSession" in navigator ? "yes" : "no"}`,
 				`settings: auto=${Settings.enabled} closeOnReturn=${Settings.closeOnReturn} hotkey=${Settings.hotkey}`,
 				`top frame: ${window.top === window.self ? "yes" : "no"}`,
-				`video found: ${this.#lastVideoElement?.isConnected ? "yes" : "no"}`,
+				// Read-only: a site navigation may have dropped the cached video.
+				`video found: ${this.#lastVideoElement?.isConnected
+					|| (this.#siteSelectors() || []).some((s) => document.querySelector(s)) ? "yes" : "no"}`,
 				`last attempt: ${a
 					? `${a.source} ${a.outcome}${a.error ? ` (${a.error})` : ""}, hidden=${a.hidden}, activation=${a.activation}, ${Math.round((Date.now() - a.at) / 1000)}s ago`
 					: "none"}`,
@@ -640,11 +642,11 @@
 		}
 
 		showDiagnostics() {
-			const lines = this.diagnostics();
-			console.info("[PiP Diagnostics]\n" + lines.join("\n"));
-			// A prompt's text field is one line; the user can select and copy it.
+			// One line in both places: a prompt's text field shows one line.
+			const text = this.diagnostics().join(" | ");
+			console.info("[PiP Diagnostics] " + text);
 			try {
-				prompt("Auto PiP diagnostics (copy this text):", lines.join(" | "));
+				prompt("Auto PiP diagnostics (copy this text):", text);
 			} catch (e) {}
 		}
 

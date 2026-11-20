@@ -267,6 +267,19 @@ module.exports = { register(t) {
 		assert.doesNotMatch(text, /youtube|https?:/, "no page address");
 	});
 
+	t.test("diagnostics still find the video after a site navigation drops the cache", async () => {
+		const w = await ready();
+		w.window.dispatch("yt-navigate-finish", { type: "yt-navigate-finish" });
+		await w.tick(1100);
+		assert.match(diagnostics(w), /video found: yes/);
+	});
+
+	t.test("diagnostics log the same single line they show for copying", async () => {
+		const w = await ready();
+		const text = diagnostics(w);
+		assert.ok(w.logs.includes("INFO [PiP Diagnostics] " + text), w.logs.filter((l) => l.startsWith("INFO")).join("\n"));
+	});
+
 	t.test("diagnostics record automatic outcomes, not suppressions", async () => {
 		const w = await ready({ settings: { enabled: false } });
 		w.setHidden(true);

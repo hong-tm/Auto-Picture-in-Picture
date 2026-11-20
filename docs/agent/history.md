@@ -19,4 +19,4 @@
 - 2026-11-06：live-check 真页全过（YouTube 看片/Shorts、B 站视频、YT Music、B 站直播房间 1）；选择器 `#live-player video` / `.live-player-ctnr video` 真房间确认。
 - 2026-11-09（v1.6.0 合入前用户验证）：Tampermonkey 真机——遮挡与切页 OK；最小化需近期点击，与文档一致（原生路径未开时属预期）。
 - 2026-11-11（v1.6.1 诊断构建取证）：切 tab 回来黑屏占位「以画中画模式播放」、无 PiP 窗、无 leave、刷新才恢复。日志实锤：脚本请求赢下开窗（近 5 秒点击激活窗口内）+ 队列补跑的浏览器动作发现 PiP 已开、未标回浏览器所有 → 返回时跳过 1 秒让行立即 exit，与浏览器自己的关闭竞争 → `exitPictureInPicture` 永不返回。修复：补跑动作发现 PiP 已开（隐藏页）在 `enablePiP` 首个守卫置回 `#browserPiP`。
-- 2026-11-20（v1.7.0 分支，agent live-check，非真机）：夹具全过（含 Alt+P 开/关、关后隐藏不重开）；真页 YouTube 看片/Shorts/Music、B 站直播通过，B 站视频首跑超时，两分支各复跑 2/2 通过，判网络抖动。Tampermonkey 真机验证待用户。
+- 2026-11-20（v1.7.0 分支，agent live-check，非真机）：夹具全过（含 Alt+P 开/关、关后隐藏不重开）；真页 YouTube 看片/Shorts/Music、B 站直播通过，B 站视频首跑超时，两分支复跑均通过，判网络抖动。Tampermonkey 真机验证待用户。
