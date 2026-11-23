@@ -223,6 +223,7 @@
 		#lastVideoElement = null;
 		#pipEventVideo = null;
 		#lastAttempt = null;
+		#lastSkip = null;
 		#videoObserver = null;
 		#observerActive = false;
 		#videoDiscovery = null;
@@ -517,18 +518,19 @@
 			if (browserAction && document.hidden) this.#browserPiP = true;
 			// Chromium keeps a removed video as pictureInPictureElement with no leave
 			// event, so only a connected element means PiP is really showing the page.
-			if (document.pictureInPictureElement?.isConnected) return;
+			const source = browserAction ? "browser" : "auto";
+			if (document.pictureInPictureElement?.isConnected) return this.#skip(source, "pip-open");
 			if (this.#entryPending) {
 				// A browser action is the one request that needs no gesture. Do
 				// not lose it behind a script request that is about to be rejected.
 				if (browserAction) this.#browserQueued = true;
-				return;
+				return this.#skip(source, browserAction ? "queued" : "pending");
 			}
-			if (this.#userDismissed && !browserAction) return;
+			if (this.#userDismissed && !browserAction) return this.#skip(source, "dismissed");
 			// The master switch stops automatic entries. Media-control actions
 			// are user initiated and stay allowed.
-			if (!Settings.enabled && !browserAction) return;
-			const attempt = this.#beginAttempt(browserAction ? "browser" : "auto");
+			if (!Settings.enabled && !browserAction) return this.#skip(source, "switch-off");
+			const attempt = this.#beginAttempt(source);
 			this.#entryPending = true;
 			// Preserve browser ownership: the in-flight entry may reuse the
 			// browser's still-open window instead of opening a fresh one.
@@ -538,7 +540,7 @@
 				const video = this.#lastVideoElement?.isConnected && !this.#shorts()
 					? this.#lastVideoElement : await this.getVideoElement();
 				// The page came back while the video was looked up.
-				if (!browserAction && !document.hidden) return;
+				if (!browserAction && !document.hidden) return this.#skip(source, "returned");
 				if (!video) return this.#record(attempt, "no-video");
 				if (!forceEnable && !this.isVideoPlaying(video)) {
 					return this.#record(attempt, "not-playing");
@@ -616,8 +618,15 @@
 			this.#lastAttempt = { ...attempt, outcome };
 		}
 
+		// Diagnostics only: why the latest entry did not start. Kept apart from
+		// #lastAttempt so a routine skip never hides the last real outcome.
+		#skip(source, reason) {
+			this.#lastSkip = { source, reason, hidden: document.hidden, at: Date.now() };
+		}
+
 		diagnostics() {
 			const a = this.#lastAttempt;
+			const k = this.#lastSkip;
 			const browser = BrowserDetector.isEdge ? "Edge"
 				: BrowserDetector.isBrave ? "Brave"
 				: BrowserDetector.isChromiumBased ? "Chromium" : "other";
@@ -635,8 +644,12 @@
 				// Read-only: a site navigation may have dropped the cached video.
 				`video found: ${this.#lastVideoElement?.isConnected
 					|| (this.#siteSelectors() || []).some((s) => document.querySelector(s)) ? "yes" : "no"}`,
+				`state: pending=${this.#entryPending} queued=${this.#browserQueued} dismissed=${this.#userDismissed} browserOwned=${this.#browserPiP} pip=${document.pictureInPictureElement ? (document.pictureInPictureElement.isConnected ? "open" : "stale") : "none"}`,
 				`last attempt: ${a
 					? `${a.source} ${a.outcome}${a.error ? ` (${a.error})` : ""}, hidden=${a.hidden}, activation=${a.activation}, ${Math.round((Date.now() - a.at) / 1000)}s ago`
+					: "none"}`,
+				`last skip: ${k
+					? `${k.source} ${k.reason}, hidden=${k.hidden}, ${Math.round((Date.now() - k.at) / 1000)}s ago`
 					: "none"}`,
 			];
 		}
@@ -753,7 +766,9 @@
 								// PiP the user closed stays closed for automatic entries
 								// too. Older Chromium sends no reason; keep it allowed.
 								const reason = details?.enterPictureInPictureReason;
-								if (this.#userDismissed && reason && reason !== "useraction") return;
+								if (this.#userDismissed && reason && reason !== "useraction") {
+									return this.#skip("browser", "dismissed");
+								}
 								await this.enablePiP(true, true);
 							}
 							: null

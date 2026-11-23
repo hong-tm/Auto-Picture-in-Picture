@@ -260,10 +260,11 @@ module.exports = { register(t) {
 		const w = await ready();
 		const text = diagnostics(w);
 		const keys = text.split(" | ").map((line) => line.split(/[: ]/)[0]);
-		assert.deepEqual(keys, ["Auto", "browser", "PiP", "Media", "settings", "top", "video", "last"]);
+		assert.deepEqual(keys, ["Auto", "browser", "PiP", "Media", "settings", "top", "video", "state", "last", "last"]);
 		assert.match(text, /settings: auto=true closeOnReturn=true hotkey=true/);
 		assert.match(text, /video found: yes/);
 		assert.match(text, /last attempt: none/);
+		assert.match(text, /last skip: none/);
 		assert.doesNotMatch(text, /youtube|https?:/, "no page address");
 	});
 
@@ -287,6 +288,7 @@ module.exports = { register(t) {
 		w.setHidden(false);
 		await w.tick(1);
 		assert.match(diagnostics(w), /last attempt: none/, "a switched-off entry is no attempt");
+		assert.match(diagnostics(w), /last skip: auto switch-off, hidden=true/);
 
 		const paused = await ready({ videos: [{ selectors: [".html5-main-video"], playing: false }] });
 		paused.setHidden(true);
