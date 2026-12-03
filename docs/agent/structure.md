@@ -21,5 +21,5 @@
 
 ## 约束
 
-- 无构建、无 bundler、无 package.json；改动直接进 `pip.js`，`test/` 纯 Node 零依赖。CI 只在 runner 临时目录装 Playwright，不往仓库加依赖。
+- 无构建、无 bundler、无 package.json；改动直接进 `pip.js`。`node test/run.js` 纯 Node 零依赖；live-check 需要 Playwright 和 Chromium，CI 只装在 runner 临时目录，不往仓库加依赖。
 - 发布产物只有 `pip.js`，经 GreasyFork 分发（脚本 id 516762）；头部元数据是发布契约（见 AGENTS.md 硬约束与根因 7 的文档规则）。

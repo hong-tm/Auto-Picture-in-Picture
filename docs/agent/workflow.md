@@ -12,7 +12,7 @@ NODE_PATH=<global node_modules> node test/live-check.js       # 真实 Chromium�
 NODE_PATH=<global node_modules> node test/live-check.js --fixture-only   # 离线夹具
 ```
 
-CI 在每个 PR 上跑 `node test/run.js` 和 `--fixture-only`；真页模式只在本地跑。验证边界（harness 能/不能证明什么、live-check 覆盖范围）见 `testing.md`。
+CI 在每个指向 main 的 PR 上跑 `node test/run.js` 和 `--fixture-only`；真页模式只在本地跑。验证边界（harness 能/不能证明什么、live-check 覆盖范围）见 `testing.md`。
 
 ## 发布流程
 
