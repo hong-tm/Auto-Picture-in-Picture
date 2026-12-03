@@ -453,7 +453,7 @@
 				// Try to enter PiP mode
 				if (document.pictureInPictureEnabled) {
 					try {
-						await video.requestPictureInPicture();
+						/* BROKEN */ void 0;
 						Logger.log("PiP activated successfully!");
 						return true;
 					} catch (e) {
