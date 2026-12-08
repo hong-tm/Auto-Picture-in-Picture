@@ -21,6 +21,8 @@ module.exports = { register(t) {
 	});
 	t.test("return exits existing PiP without a debounce timer", async () => {
 		const w = await ready();
+		// Opened on the visible page: no browser-first wait applies.
+		w.userEnterPip(w.videos[0]);
 		w.setHidden(true);
 		await w.tick(600);
 		w.setHidden(false);

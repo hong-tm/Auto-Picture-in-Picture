@@ -218,6 +218,7 @@
 		#entryPending = false;
 		#browserQueued = false;
 		#resume = 0;
+		#returnedAt = -Infinity;
 		#hiddenTimer = null;
 		#browserPiP = false;
 		#lastVideoElement = null;
@@ -572,8 +573,10 @@
 		// it ignores the master switch and an earlier dismissal.
 		async togglePiP() {
 			if (document.pictureInPictureElement?.isConnected) {
-				// The browser may be closing its own window; never race it.
-				if (this.#browserPiP) return;
+				// The browser may be closing its own window; never race it. Past
+				// the same 1 s grace the return close uses, it is not closing it
+				// (close on return off), so the key may close it.
+				if (this.#browserPiP && performance.now() - this.#returnedAt < 1000) return;
 				// Closed on purpose: the next hide must not reopen it. A return to
 				// the page clears this.
 				this.#userDismissed = true;
@@ -687,10 +690,12 @@
 		}
 
 		#onEnterPiP = () => {
-			// An enter while hidden with no script request in flight is the
-			// browser or the site opening PiP itself (native auto PiP). The
-			// browser closes that window on return, so do not race it.
-			if (!this.#entryPending && document.hidden) this.#browserPiP = true;
+			// Any window that opens while the page is hidden gets the browser-first
+			// close on return, whoever requested it: Chromium's auto PiP closes a
+			// hidden-page window on return too, and an immediate script exit racing
+			// that close hangs PiP (real machine 2026-12-09, YouTube Music: a
+			// script entry with fresh activation, exit on return never settled).
+			if (document.hidden) this.#browserPiP = true;
 			Logger.log("Entered PiP mode");
 		};
 
@@ -729,6 +734,7 @@
 			this.#setVideoObserverActive(document.hidden || !this.#lastVideoElement?.isConnected);
 			if (!document.hidden) {
 				this.#resume++;
+				this.#returnedAt = performance.now();
 				this.#userDismissed = false;
 				// Another tab may have flipped the master switch. Native auto PiP
 				// can fire before visibilitychange, so refresh on return.

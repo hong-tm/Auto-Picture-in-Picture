@@ -142,6 +142,26 @@ module.exports = { register(t) {
 		assert.equal(w.calls.exit, 0, "the browser may be closing it; never race");
 	});
 
+	t.test("a hidden-page window the browser leaves open can be closed with the hotkey after the grace", async () => {
+		// Close on return off: nothing else will close a hidden-page window.
+		const w = await ready({ settings: { closeOnReturn: false } });
+		w.navigator.userActivation = { isActive: true };
+		w.setHidden(true);
+		w.navigator.userActivation.isActive = false;
+		await w.tick(0);
+		assert.equal(w.document.pictureInPictureElement, w.videos[0]);
+		w.setHidden(false);
+		await w.tick(500);
+		w.pressKey();
+		await w.tick(1);
+		assert.equal(w.calls.exit, 0, "inside the grace the browser may still close it");
+		await w.tick(500);
+		w.pressKey();
+		await w.tick(1);
+		assert.equal(w.calls.exit, 1);
+		assert.equal(w.document.pictureInPictureElement, null);
+	});
+
 	t.test("closing with the hotkey keeps the next hide from reopening", async () => {
 		const w = await ready();
 		w.pressKey();

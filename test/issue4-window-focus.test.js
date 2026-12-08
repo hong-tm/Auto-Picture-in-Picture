@@ -111,6 +111,8 @@ module.exports = {
 
 			world.setHidden(false);
 			await world.tick(300);
+			assert.equal(world.calls.exit, 0, "a hidden-page window gets the browser-first wait");
+			await world.tick(700);
 			assert.equal(world.calls.exit, 1, "returning to the page must exit auto-initiated PiP");
 			assertNoErrors(world);
 		});
@@ -123,7 +125,7 @@ module.exports = {
 			world.setHidden(true);
 			await world.tick(600);
 			world.setHidden(false);
-			await world.tick(300);
+			await world.tick(1000);
 			assert.equal(world.document.pictureInPictureElement, null, "PiP must be closed on return without a click");
 			assert.equal(v1.paused, false, "the video must remain playable on return without a click");
 			assert.equal(world.calls.play.length, 0, "no click should be required to restore the already-playing video");
@@ -167,7 +169,7 @@ module.exports = {
 				assert.equal(world.document.pictureInPictureElement, v1, "cycle " + cycle + " must enter PiP");
 				assert.equal(rPiP(world, v1), cycle, "cycle " + cycle + " must issue exactly one request");
 				world.setHidden(false);
-				await world.tick(400);
+				await world.tick(1000);
 				assert.equal(world.document.pictureInPictureElement, null, "cycle " + cycle + " must exit PiP on return");
 			}
 			assert.equal(world.calls.exit, 3, "each return must exit once");
