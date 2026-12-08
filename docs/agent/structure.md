@@ -13,8 +13,11 @@
 │   ├── performance.js / performance-browser.js  # 独立性能脚本（不进回归套件）
 │   └── performance-*.md                            # 性能测量记录
 ├── .github/workflows/ci.yml  # PR 检查：离线回归 + live-check 夹具（headless Chromium）
-├── README.md         # 英文文档：changelog、浏览器设置、已知限制
-├── README_zh.md      # 中文文档（与英文同步维护）
+├── README.md         # 用户入口：一句话、安装、站点、菜单开关、问题指路（保持短）
+├── README_zh.md      # 中文 README（与英文同步维护）
+├── CHANGELOG.md      # 英文更新日志；新版本条目写这里，不写进 README
+├── CHANGELOG_zh.md   # 中文更新日志（与英文同步）
+├── docs/browser-setup.md / browser-setup_zh.md  # 浏览器设置、最小化绕法、已知限制、参考链接
 ├── AGENTS.md         # 主入口：根因与规则（保持简短）
 └── docs/agent/       # 拆分的参考文件（本目录）
 ```
