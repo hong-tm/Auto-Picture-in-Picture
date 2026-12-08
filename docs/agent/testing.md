@@ -40,6 +40,8 @@ harness 的 `subframe: true` 选项模拟「已匹配页面里的同源子框架
 
 ## live-check 覆盖
 
+- CI：每个指向 main 的 PR 由 `.github/workflows/ci.yml` 的 live-check job 在 headless Chromium 跑 `--fixture-only`（Playwright 版本钉在该文件里，不需要 xvfb）。真页不进 CI：数据中心 IP 常被 consent/验证码/限流拦住，结果不稳定，真页仍本地跑。
+
 - 夹具：隐藏+激活进 PiP；主世界 pushState 换元素重进；返回退脚本 PiP；blur/focus 不关用户 PiP；总开关关（localStorage 回退）+ 浏览器所有 PiP 返回不被竞争关闭；可信 Alt+P（CDP 按键）在总开关关时开关 PiP、快捷键关闭挡住下一次隐藏；live.bilibili.com 路由夹具。
 - 真页：YouTube 看片/Shorts、B 站视频、YouTube Music、B 站直播（2026-11-06 全部真页进出 PiP 通过；2026-11-20 v1.7.0 分支复跑通过）。
 
