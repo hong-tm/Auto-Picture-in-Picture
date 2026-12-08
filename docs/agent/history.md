@@ -11,7 +11,7 @@
 - v1.5.4 + 7-bugfix 链（工作区迭代，用户真机验证）：隐藏页换元素/缓冲后重进、断连视频不阻塞、Firefox Xray 风险消除（Navigation API）、可见页手动 PiP 焦点恢复不关、隐藏页手动关闭后不再弹、无 PiP API 浏览器静默、document-start 容错。
 - v1.6.0（PR #10，2026-11-09 合入 main）：GM 菜单双开关 + 原生 Auto PiP 配合（自发隐藏期进入判浏览器所有 + 1 秒浏览器优先关闭）+ 新站点（live.bilibili.com、music.youtube.com）+ observer 过滤 + 清理死重试/死选择器。同 PR 内三个跟进修复：总开关注销 Media Session action、Settings 每次访问重读、返回页刷新 handler。
 - v1.6.1（council 审查轮，分支 `fix/v1.6.1-council`）：浏览器动作不再被在途请求吞掉（`#browserQueued`，含守卫退出与排在失败浏览器请求后面的重跑）；同隐藏周期伴随浏览器动作的窗口返回时标回浏览器所有（真机 2026-11-11 实锤：立即 exit 与浏览器自身关闭竞争会挂死 PiP）；别的标签页关总开关后旧 handler 不再触发原生 PiP；同源子框架不重复注册菜单、返回时刷新标签；隐藏期持续监听 video 替换（含同一隐藏期的第二次替换：锁定新 video 时隐藏页不断开 observer）。README 最小化说明改为两条可持续路径（整窗遮挡 flag / 关闭「返回时关闭」；最小化不在遮挡 flag 覆盖内——Chromium 把最小化映射为 kHidden，auto-PiP helper 不处理）。
-- v1.7.0（扩展方向 council 3 轮定路线，分支 `feat/v1.7-hotkey-diagnostics`）：可选 Alt+P 快捷键（默认关；只顶层框架；绕过总开关；不碰浏览器所有窗口；可见页手动关闭挡住下次隐藏重开）+「Show PiP diagnostics」菜单（最近一次尝试的来源/结果/错误名）。默认关的理由：未验证与其他 Alt+P 处理者（如 PiP 扩展）共存，静默更新不应给页面加快捷键。后续路线：v1.8 可选任意站点（Tampermonkey 用户匹配试点 + 精确 host 包）；Document PiP 只做带中止条件的 spike。
+- v1.7.0（扩展方向 council 3 轮定路线，分支 `feat/v1.7-hotkey-diagnostics`）：可选 Alt+P 快捷键（默认关；只顶层框架；绕过总开关；返回后 1 秒内不碰浏览器所有窗口（2026-12-09 起；之前为一律不碰）；可见页手动关闭挡住下次隐藏重开）+「Show PiP diagnostics」菜单（最近一次尝试的来源/结果/错误名）。默认关的理由：未验证与其他 Alt+P 处理者（如 PiP 扩展）共存，静默更新不应给页面加快捷键。后续路线：v1.8 可选任意站点（Tampermonkey 用户匹配试点 + 精确 host 包）；Document PiP 只做带中止条件的 spike。
 
 ## 真机验证记录
 

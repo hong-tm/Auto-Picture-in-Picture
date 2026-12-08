@@ -25,4 +25,5 @@ Chrome / Edge / Brave（Chromium 系）为主力；Firefox 130+ 实验性（`doc
 - 旧版 `webkitSetPresentationMode` 分支只能进不能退（`disablePiP` 看 `document.pictureInPictureElement`，该路径不设置它，也不发标准 enter/leave 事件）。Safari 13.1+ 走标准 API，不受影响。
 - `#debounce` 以 `fn.toString()` 为键：`#scheduleBiliRescan` 依赖「同源码的新闭包共用一个定时器」来合并 `currententrychange` + `popstate`。新增调用点的函数体不能与现有的逐字相同。
 - 快捷键在返回后 1 秒内不关浏览器所有的窗口（有意）：浏览器所有的 PiP 视频被站点移除且无 leave 事件时 `#browserPiP` 残留；之后 Alt+P 开的窗可能复用浏览器那个窗（Chromium 复用模型见 native-pip-exit 测试），所以快捷键关闭在 `#browserPiP` 时一律不动。让行只在返回后 1 秒内（`#returnedAt`）：这段时间浏览器可能正在关，按键无效；过了让行期按键照常关闭（浏览器不会再关它，`closeOnReturn` 关闭时尤其需要）。反过来在让行期内清标记会与浏览器抢关、可能挂死（根因 4）。
+- 已知未修（窄，v1.7.0 审查记录）：浏览器所有的 PiP 视频被站点移除且无 leave 事件，返回后 1 秒内按 Alt+P 在新视频上开的窗，可能被那次返回的 1 秒兜底定时器关掉（`#browserPiP` 保留、`#resume` 未变）。可能的修法是 `togglePiP` 开窗时 `#resume++`，需真机验证后再动。
 - 明确不做：通用站点探测、Document PiP（快捷键已在 v1.7.0 以默认关闭的 Alt+P 加入）。

@@ -130,7 +130,7 @@ module.exports = { register(t) {
 		assert.equal(w.document.pictureInPictureElement, w.videos[0]);
 	});
 
-	t.test("the hotkey never closes a browser-owned window", async () => {
+	t.test("the hotkey does not close a browser-owned window during the return grace", async () => {
 		const w = await ready();
 		const handler = w.calls.setActionHandler
 			.filter((c) => c.action === "enterpictureinpicture").pop().handler;

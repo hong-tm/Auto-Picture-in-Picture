@@ -102,7 +102,7 @@ module.exports = { register(t) {
 		assert.equal(w.document.pictureInPictureElement, null);
 	});
 
-	t.test("a rejected browser entry does not claim a later script entry", async () => {
+	t.test("a rejected browser entry does not claim a later visible-page window", async () => {
 		const w = await ready();
 		const video = w.videos[0];
 		const original = video.requestPictureInPicture;

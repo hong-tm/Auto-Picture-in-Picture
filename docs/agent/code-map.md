@@ -39,6 +39,6 @@
 | `VideoController.#shorts` | 私有方法 | 仅按 URL 判断 YouTube Shorts 页 |
 | `VideoController.#onVisibilityChange` | 私有 handler | 唯一触发入口；返回页还负责刷新媒体会话 |
 | `VideoController.#onVideoPlaying` | 私有 handler | 隐藏页上锁定视频开始/恢复播放时补进 |
-| `VideoController.#onEnterPiP` / `#onLeavePiP` | 私有 handler | enter 把隐藏期自发进入归类为浏览器所有；leave 在隐藏页记录用户手动关闭（可见页不改写 `#userDismissed`）、重同步监听、重开 observer |
+| `VideoController.#onEnterPiP` / `#onLeavePiP` | 私有 handler | enter 把隐藏期的任何进入（不论谁请求，含脚本自己的请求）归类为浏览器所有；leave 在隐藏页记录用户手动关闭（可见页不改写 `#userDismissed`）、重同步监听、重开 observer |
 | `VideoController.#settleEntry` | 私有方法 | 请求收尾：清 `#entryPending`、无 PiP 时清 `#browserPiP`、隐藏页补跑 `#browserQueued`；`enablePiP` 与 `togglePiP` 共用 |
 | `VideoController.#onKeyDown` | 私有 handler | Alt+P 过滤后调 `togglePiP`（见上表快捷键行） |

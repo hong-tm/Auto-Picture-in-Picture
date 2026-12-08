@@ -81,7 +81,9 @@ module.exports = { register(t) {
 		command(w, "Close PiP on return").fn();
 		assert.deepEqual(w.menu.map((c) => c.label).slice(1, 2), ["Close PiP on return: OFF"]);
 		w.setHidden(false);
-		await w.tick(0);
+		// Past the 1 s browser-first wait a hidden-page window would be closed
+		// if the switch were ignored.
+		await w.tick(1000);
 		assert.equal(w.calls.exit, 0);
 		assert.equal(w.document.pictureInPictureElement, w.videos[0]);
 		w.userLeavePip();
