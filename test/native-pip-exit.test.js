@@ -102,13 +102,16 @@ module.exports = { register(t) {
 		assert.equal(w.document.pictureInPictureElement, null);
 	});
 
-	t.test("a rejected browser entry does not claim a later script entry", async () => {
+	t.test("a rejected browser entry does not claim a later visible-page window", async () => {
 		const w = await ready();
 		const video = w.videos[0];
 		const original = video.requestPictureInPicture;
 		video.requestPictureInPicture = () => Promise.reject(new Error("denied"));
 		await action(w)();
 		video.requestPictureInPicture = original;
+		// A window opened on the visible page: no stale browser claim may
+		// delay its close on return.
+		w.userEnterPip(video);
 		w.setHidden(true);
 		await w.tick(600);
 		assert.equal(w.document.pictureInPictureElement, video);
@@ -116,6 +119,35 @@ module.exports = { register(t) {
 		await w.tick(0);
 		assert.equal(w.calls.exit, 1);
 		assert.equal(w.document.pictureInPictureElement, null);
+	});
+
+	t.test("a script entry on a hidden page gets the browser-first close (real machine 2026-12-09)", async () => {
+		// YouTube Music: a fresh activation let the script's own request open
+		// the window on hide; the immediate exit on return raced Chromium's
+		// own close and never settled, leaving a black placeholder.
+		const w = await ready();
+		w.navigator.userActivation = {isActive: true};
+		w.setHidden(true);
+		w.navigator.userActivation.isActive = false;
+		await w.tick(0);
+		assert.equal(w.document.pictureInPictureElement, w.videos[0], "script request opened it");
+		w.setHidden(false);
+		await w.tick(999);
+		assert.equal(w.calls.exit, 0, "no exit while the browser may be closing it");
+		w.userLeavePip();
+		await w.tick(1);
+		assert.equal(w.calls.exit, 0, "the browser closed it; the script stays out");
+		assert.equal(w.document.pictureInPictureElement, null);
+		// Next cycle the browser leaves it open: the script closes after the wait.
+		w.navigator.userActivation.isActive = true;
+		w.setHidden(true);
+		w.navigator.userActivation.isActive = false;
+		await w.tick(0);
+		w.setHidden(false);
+		await w.tick(1000);
+		assert.equal(w.calls.exit, 1);
+		assert.equal(w.document.pictureInPictureElement, null);
+		assert.deepEqual(w.errors, []);
 	});
 
 	t.test("a browser action on a hidden page gives the browser the return close", async () => {

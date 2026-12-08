@@ -195,7 +195,7 @@ module.exports = { register(t) {
 		assert.equal(w.listeners(next, "leavepictureinpicture"), 1);
 		assert.equal(w.listeners(old, "leavepictureinpicture"), 0);
 		w.setHidden(false);
-		await w.tick(0);
+		await w.tick(1000);
 		assert.equal(w.document.pictureInPictureElement, null);
 	});
 

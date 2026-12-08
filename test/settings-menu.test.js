@@ -1,6 +1,7 @@
 "use strict";
 
-// v1.6.0 GM menu + persisted settings. The master switch stops automatic
+// v1.6.0 GM menu + persisted settings (v1.7.0 adds the hotkey switch and
+// the diagnostics command). The master switch stops automatic
 // entries, including native auto PiP through the Media Session action, which
 // is unregistered while off; "Close PiP on return"
 // decides whether a script-owned PiP window is closed when the page becomes
@@ -23,11 +24,13 @@ async function ready(options = {}) {
 const command = (w, fragment) => w.menu.find((c) => c.label.includes(fragment));
 
 module.exports = { register(t) {
-	t.test("the menu registers both toggles with ON defaults", async () => {
+	t.test("the menu registers the toggles with their defaults", async () => {
 		const w = await ready();
 		assert.deepEqual(w.menu.map((c) => c.label), [
 			"Auto PiP: ON",
 			"Close PiP on return: ON",
+			"PiP hotkey (Alt+P): OFF",
+			"Show PiP diagnostics",
 		]);
 	});
 
@@ -37,6 +40,8 @@ module.exports = { register(t) {
 		assert.deepEqual(w.menu.map((c) => c.label), [
 			"Auto PiP: OFF",
 			"Close PiP on return: ON",
+			"PiP hotkey (Alt+P): OFF",
+			"Show PiP diagnostics",
 		]);
 		w.setHidden(true);
 		await w.tick(600);
@@ -74,9 +79,11 @@ module.exports = { register(t) {
 		await w.tick(600);
 		assert.equal(w.document.pictureInPictureElement, w.videos[0]);
 		command(w, "Close PiP on return").fn();
-		assert.deepEqual(w.menu.map((c) => c.label).slice(-1), ["Close PiP on return: OFF"]);
+		assert.deepEqual(w.menu.map((c) => c.label).slice(1, 2), ["Close PiP on return: OFF"]);
 		w.setHidden(false);
-		await w.tick(0);
+		// Past the 1 s browser-first wait a hidden-page window would be closed
+		// if the switch were ignored.
+		await w.tick(1000);
 		assert.equal(w.calls.exit, 0);
 		assert.equal(w.document.pictureInPictureElement, w.videos[0]);
 		w.userLeavePip();
@@ -89,6 +96,7 @@ module.exports = { register(t) {
 		assert.deepEqual(JSON.parse(w.gmStore.get("settings")), {
 			enabled: false,
 			closeOnReturn: true,
+			hotkey: false,
 		});
 	});
 
@@ -102,6 +110,7 @@ module.exports = { register(t) {
 		assert.deepEqual(JSON.parse(w.gmStore.get("settings")), {
 			enabled: false,
 			closeOnReturn: false,
+			hotkey: false,
 		}, "a toggle must not overwrite the other tab's value");
 	});
 
@@ -151,6 +160,8 @@ module.exports = { register(t) {
 		assert.deepEqual(w.menu.map((c) => c.label), [
 			"Auto PiP: OFF",
 			"Close PiP on return: OFF",
+			"PiP hotkey (Alt+P): OFF",
+			"Show PiP diagnostics",
 		]);
 	});
 
@@ -167,6 +178,8 @@ module.exports = { register(t) {
 		assert.deepEqual(w.menu.map((c) => c.label), [
 			"Auto PiP: ON",
 			"Close PiP on return: ON",
+			"PiP hotkey (Alt+P): OFF",
+			"Show PiP diagnostics",
 		]);
 		w.setHidden(true);
 		await w.tick(600);

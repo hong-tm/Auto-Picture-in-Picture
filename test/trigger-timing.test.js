@@ -19,8 +19,10 @@ module.exports = { register(t) {
 		await w.tick(0);
 		assert.equal(w.document.pictureInPictureElement, w.videos[0]);
 	});
-	t.test("return exits existing PiP without a debounce timer", async () => {
+	t.test("return exits a visible-page PiP without a debounce timer", async () => {
 		const w = await ready();
+		// Opened on the visible page: no browser-first wait applies.
+		w.userEnterPip(w.videos[0]);
 		w.setHidden(true);
 		await w.tick(600);
 		w.setHidden(false);

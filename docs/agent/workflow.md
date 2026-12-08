@@ -25,3 +25,11 @@ CI 在每个指向 main 的 PR 上跑 `node test/run.js` 和 `--fixture-only`；
 1. 核对 `AGENTS.md` 的根因与规则条目是否仍成立；
 2. 更新 `docs/agent/*` 中受影响的条目（行为描述、任务入口、符号职责）；
 3. **不写行号、行数、测试数**——用符号名（全文搜索定位）和命令现查（`node test/run.js` 末行输出为准）。
+
+## 用户文档分层
+
+README 只放第一眼要的东西：一句话、安装、站点、菜单开关、问题指路、当前版本号。细节往下沉：
+
+- 新版本条目写 `CHANGELOG.md` / `CHANGELOG_zh.md`，README 只改「当前版本」一行。
+- 浏览器设置、flag、最小化绕法、已知限制写 `docs/browser-setup.md` / `browser-setup_zh.md`。
+- 中英文同一变更里一起改。

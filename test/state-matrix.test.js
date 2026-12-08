@@ -120,7 +120,7 @@ module.exports = {
 			assert.equal(rPiP(world, v1), 1, "hide must auto-enter PiP once");
 
 			world.setHidden(false);
-			await world.tick(300);
+			await world.tick(1000);
 			assert.equal(
 				world.calls.exit,
 				1,
@@ -144,7 +144,7 @@ module.exports = {
 			assert.equal(rPiP(world, v1), 1, "hide must auto-enter PiP once");
 
 			world.setHidden(false);
-			await world.tick(300);
+			await world.tick(1000);
 			assert.equal(world.calls.exit, 1, "show must exit a cross-tab-initiated PiP");
 
 			const v2 = newPlayingVideo(world, BILIBILI);

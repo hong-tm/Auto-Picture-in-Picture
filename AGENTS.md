@@ -1,6 +1,6 @@
 # Auto-Picture-in-Picture — AGENTS
 
-Tampermonkey 用户脚本：标签页隐藏时自动进画中画。单文件 `pip.js`（IIFE + 私有字段类，tab 缩进），无构建无依赖，GreasyFork 直接消费。支持 YouTube、YouTube Music、B 站、B 站直播；带脚本菜单双开关（总开关 / 返回页面时关闭）。`test/` 是零依赖 node:vm 回归套件 + 真浏览器 live-check（CI 跑离线夹具）。
+Tampermonkey 用户脚本：标签页隐藏时自动进画中画。单文件 `pip.js`（IIFE + 私有字段类，tab 缩进），无构建无依赖，GreasyFork 直接消费。支持 YouTube、YouTube Music、B 站、B 站直播；带脚本菜单（总开关 / 返回页面时关闭 / 可选 Alt+P 快捷键 / 诊断）。`test/` 是零依赖 node:vm 回归套件 + 真浏览器 live-check（CI 跑离线夹具）。
 
 处理功能请求或 PR 前先读 `STRATEGY.md`：Vision 节是接受或拒绝的判据，Direction 节决定自选工作的先后。
 

@@ -21,7 +21,7 @@ module.exports = { register(t) {
 		await w.tick(600);
 		assert.equal(w.document.pictureInPictureElement, w.videos[0]);
 		w.setHidden(false);
-		await w.tick(0);
+		await w.tick(1000);
 		assert.equal(w.document.pictureInPictureElement, null);
 		assert.equal(w.calls.exit, 1);
 	});

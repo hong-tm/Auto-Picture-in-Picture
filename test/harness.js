@@ -33,24 +33,31 @@ const DEFAULT_UA =
 function makeListenerRegistry(errorSink) {
 	const handlers = new Map();
 
-	const addEventListener = (type, handler) => {
+	// Like the DOM, a listener is keyed by type, callback and capture flag:
+	// removing it without the same capture flag leaves it registered.
+	const captureOf = (options) => options === true || !!options?.capture;
+	const find = (list, handler, capture) =>
+		list.findIndex((e) => e.handler === handler && e.capture === capture);
+
+	const addEventListener = (type, handler, options) => {
 		if (typeof handler !== "function") return;
 		if (!handlers.has(type)) handlers.set(type, []);
 		const list = handlers.get(type);
-		if (!list.includes(handler)) list.push(handler);
+		const capture = captureOf(options);
+		if (find(list, handler, capture) < 0) list.push({ handler, capture });
 	};
 
-	const removeEventListener = (type, handler) => {
+	const removeEventListener = (type, handler, options) => {
 		const list = handlers.get(type);
 		if (!list) return;
-		const index = list.indexOf(handler);
+		const index = find(list, handler, captureOf(options));
 		if (index >= 0) list.splice(index, 1);
 	};
 
 	const dispatch = (type, event) => {
 		const list = handlers.get(type);
 		if (!list) return;
-		for (const handler of list.slice()) {
+		for (const { handler } of list.slice()) {
 			try {
 				handler(event || { type });
 			} catch (error) {
@@ -102,6 +109,7 @@ function createWorld(options = {}) {
 		pushStateArgs: [],
 		replaceState: 0,
 		replaceStateArgs: [],
+		prompt: [],
 	};
 
 	let now = 0;
@@ -400,6 +408,10 @@ function createWorld(options = {}) {
 	sandbox.setTimeout = fakeSetTimeout;
 	sandbox.clearTimeout = fakeClearTimeout;
 	sandbox.performance = { now: () => now };
+	sandbox.prompt = (message, value) => {
+		calls.prompt.push({ message, value });
+		return null;
+	};
 	sandbox.MutationObserver = FakeMutationObserver;
 	sandbox.MediaMetadata = MediaMetadata;
 	sandbox.GM_log = (...args) => {
@@ -499,6 +511,28 @@ function createWorld(options = {}) {
 		flushMutations();
 	}
 
+	// A trusted keydown on window. Pass fields to override the Alt+P default.
+	function pressKey(fields = {}) {
+		const event = {
+			type: "keydown",
+			isTrusted: true,
+			code: "KeyP",
+			altKey: true,
+			ctrlKey: false,
+			metaKey: false,
+			shiftKey: false,
+			repeat: false,
+			target: { tagName: "DIV", isContentEditable: false },
+			defaultPrevented: false,
+			preventDefault() {
+				this.defaultPrevented = true;
+			},
+			...fields,
+		};
+		sandbox.dispatch("keydown", event);
+		return event;
+	}
+
 	function listeners(target, event) {
 		if (target && typeof target.__count === "function") return target.__count(event);
 		return 0;
@@ -533,6 +567,7 @@ function createWorld(options = {}) {
 		userEnterPip,
 		userLeavePip,
 		swapVideo,
+		pressKey,
 		flushMutations,
 		listeners,
 		tick,

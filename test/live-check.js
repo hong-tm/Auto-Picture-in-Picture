@@ -143,6 +143,27 @@ async function fixture(browser) {
 	assert.equal((await pipState(page)).open, false, "PiP the browser left open must close after the grace period");
 	await page.evaluate(() => localStorage.removeItem("auto-pip-settings"));
 	console.log("ok   fixture: master toggle off + browser-owned PiP gets the browser first, then closes");
+
+	// v1.7.0: a trusted Alt+P (CDP key events are trusted) opens and closes PiP
+	// with the master switch off, and a hotkey close keeps the next hide from
+	// reopening. Headless activation is always on, so this does not prove the
+	// gesture path on a real minimize; that stays on the manual checklist.
+	await page.evaluate(() => localStorage.setItem("auto-pip-settings", JSON.stringify({ enabled: false, closeOnReturn: true, hotkey: true })));
+	await page.reload();
+	await page.waitForFunction(() => window.currentVideo.currentTime > 0 && window.currentVideo.readyState > 2);
+	await page.waitForTimeout(800);
+	await page.keyboard.press("Alt+KeyP");
+	await waitForPip(page, true);
+	assert.equal((await pipState(page)).isCurrent, true, "the hotkey must use the page video");
+	await page.keyboard.press("Alt+KeyP");
+	await waitForPip(page, false);
+	await page.evaluate(() => localStorage.setItem("auto-pip-settings", JSON.stringify({ enabled: true, closeOnReturn: true, hotkey: true })));
+	await setHidden(true);
+	await page.waitForTimeout(800);
+	assert.equal((await pipState(page)).open, false, "a hotkey close must keep the next hide from reopening");
+	await setHidden(false);
+	await page.evaluate(() => localStorage.removeItem("auto-pip-settings"));
+	console.log("ok   fixture: Alt+P toggles PiP with the master switch off, and a hotkey close sticks for the next hide");
 	await context.close();
 }
 
