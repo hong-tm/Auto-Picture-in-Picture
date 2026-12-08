@@ -2,7 +2,7 @@
 
 ## 支持概览
 
-Chrome / Edge / Brave（Chromium 系）为主力；Firefox 130+ 实验性（README 有独立设置章节：`about:settings#experimental` 开 tab-switch 自动 PiP）；Safari 走 `webkitSetPresentationMode` 回退路径。
+Chrome / Edge / Brave（Chromium 系）为主力；Firefox 130+ 实验性（`docs/browser-setup.md` 有独立设置章节：`about:settings#experimental` 开 tab-switch 自动 PiP）；Safari 走 `webkitSetPresentationMode` 回退路径。
 
 ## 差异（坑源）
 

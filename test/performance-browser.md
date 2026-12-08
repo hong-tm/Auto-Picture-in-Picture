@@ -105,7 +105,7 @@ for Safari. It does not exercise Safari presentation mode or actual browser
 engines. No real YouTube/Bilibili pages or fixture browser lane were visited.
 No servers or browsers were started, and all validation processes exited.
 
-The paired README changelogs record the pagehide lifecycle behavior; metadata
+The paired changelogs (`CHANGELOG.md`, `CHANGELOG_zh.md`) record the pagehide lifecycle behavior; metadata
 remains unchanged. The Brave detection block and Brave/Edge focus/play branch
 remain byte-identical. `navigator.brave?.isBrave` is exposed as a function in
 the current harness, so its object truthiness is intentional synchronous
