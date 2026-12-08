@@ -39,7 +39,7 @@ Open the Tampermonkey menu on a supported page:
 
 ## Something not working?
 
-- **Minimizing the window only works once after a click.** This is a browser rule, not a bug. Turn on the Alt+P hotkey and press it before you minimize, or see [the other workarounds](docs/browser-setup.md#minimize-only-works-once-after-a-click).
+- **Minimizing the window only works once after a click.** This is a browser rule, not a bug. Turn on the Alt+P hotkey and, while no PiP window is open, press it before you minimize, or see [the other workarounds](docs/browser-setup.md#minimize-only-works-once-after-a-click).
 - **Want the browser's native Auto PiP to help, or using Firefox?** See [browser setup and limitations](docs/browser-setup.md).
 - Still stuck? [Open an issue](https://github.com/hong-tm/Auto-Picture-in-Picture/issues).
 

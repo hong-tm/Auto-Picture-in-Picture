@@ -39,7 +39,7 @@ YouTube（含 Shorts）、YouTube Music、哔哩哔哩、哔哩哔哩直播。
 
 ## 遇到问题？
 
-- **最小化窗口只在点击后生效一次。** 这是浏览器的规则，不是 bug。打开 Alt+P 快捷键，最小化前按一下即可；其他办法见[这里](docs/browser-setup_zh.md#最小化只在点击后生效一次)。
+- **最小化窗口只在点击后生效一次。** 这是浏览器的规则，不是 bug。打开 Alt+P 快捷键，在没有画中画窗口时，最小化前按一下即可；其他办法见[这里](docs/browser-setup_zh.md#最小化只在点击后生效一次)。
 - **想让浏览器原生自动画中画一起帮忙，或者在用 Firefox？** 见[浏览器设置与限制](docs/browser-setup_zh.md)。
 - 还解决不了？[提交 issue](https://github.com/hong-tm/Auto-Picture-in-Picture/issues)。
 
